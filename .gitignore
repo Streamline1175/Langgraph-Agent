@@ -1,0 +1,15 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+
+# node / vite
+node_modules/
+frontend/dist/
+
+# misc
+.DS_Store
+*.log
