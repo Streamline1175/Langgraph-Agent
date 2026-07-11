@@ -74,7 +74,7 @@ Try in the UI:
 | **Supervisor (A2A)** | a supervisor model delegates tasks to specialist sub-agents (research = RAG tools, analyst = math) via *handoff tools*; each specialist is a full ReAct subgraph with fresh context, exchanging only task/result messages | decomposable requests spanning skills |
 | **Reflection** | draft (with tools) → critic reviews → refine, until `APPROVED` or round budget | iterating on complex questions/scenarios |
 
-The A2A contract is deliberately transport-agnostic: a specialist is invoked inside a handoff tool with a task string and returns a result string. Swapping the local subgraph call for a remote agent endpoint (A2A/ACP service) changes nothing else in the system.
+The A2A contract is deliberately transport-agnostic: a specialist is invoked inside a handoff tool with a task string and returns a result string. Swapping the local subgraph call for a remote agent endpoint (A2A/ACP service) changes nothing else in the system — and the **Copilot specialist** proves it: `transfer_to_copilot` delegates to the GitHub Copilot CLI agent running out-of-process (see below).
 
 **Continuous turn-based conversation** comes from LangGraph checkpointing: every request carries a `thread_id`; a shared `MemorySaver` restores that thread's messages before each turn (swap in `SqliteSaver`/`PostgresSaver` for durability across restarts). Threads survive pattern switches — you can draft with ReAct, then interrogate the same thread with the supervisor.
 
@@ -99,6 +99,17 @@ No key → `MockFrontierModel`, a keyword-driven stand-in that emits genuine too
 - `list_business_categories()`
 
 The store's surface (`add` / `search` / `categories`) is the swap point for a real vector DB (pgvector, Chroma) or live connectors (Jira REST, CRM APIs, git hosting) — no agent changes required.
+
+### 3b. GitHub Copilot CLI specialist (`tools/copilot.py`)
+
+If the [Copilot CLI](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference) is installed and authenticated (enterprise licenses included), the runtime gains a code-aware agent with real repository access:
+
+- **ReAct pattern** → `copilot_coding_agent(task)` tool
+- **Supervisor pattern** → `transfer_to_copilot` A2A handoff
+
+Each call runs one non-interactive session (`copilot -p "<task>" --allow-all-tools`) and returns its output. Configure via `.env`: `COPILOT_CLI_PATH`, `COPILOT_MODEL` (per-task model override), `COPILOT_WORKING_DIR` (which repo it operates in), `COPILOT_TIMEOUT_SECONDS`. Without the binary the tools degrade to an instructive message — the zero-dependency build is unaffected.
+
+Notes for internal deployment: tasks are self-contained strings (Copilot never sees the chat history); `--allow-all-tools` gives the session full tool access inside its working directory, so point `COPILOT_WORKING_DIR` at the specific repo it should touch. For deeper integration (streaming, session reuse, custom tools inside Copilot), the [Copilot SDK](https://github.com/github/copilot-sdk) is the production path — it slots behind the same `run_copilot()` seam.
 
 ### 4. UI ↔ agent protocol (`backend/app/api/routes.py`, `frontend/src/api.js`)
 

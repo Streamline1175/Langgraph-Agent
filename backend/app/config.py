@@ -36,6 +36,17 @@ class Settings(BaseSettings):
 
     temperature: float = 0.2
 
+    # --- GitHub Copilot CLI specialist -----------------------------------
+    # When the Copilot CLI is installed and authenticated (enterprise
+    # licenses work via the normal `copilot` login), the runtime exposes it
+    # as a code-aware specialist agent. All optional — when the binary is
+    # missing the tools degrade to an informative message.
+    copilot_cli_path: str = "copilot"   # binary name or absolute path
+    copilot_model: str = ""             # e.g. "claude-sonnet-4.5" / "gpt-5"; empty = CLI default
+    copilot_allow_all_tools: bool = True  # required for non-interactive (-p) runs
+    copilot_timeout_seconds: int = 180
+    copilot_working_dir: str = ""       # repo the agent should operate in; empty = server cwd
+
     # --- agent loop ------------------------------------------------------
     max_agent_iterations: int = 8   # recursion guard for tool loops
     max_reflection_rounds: int = 2  # draft -> critique -> refine rounds

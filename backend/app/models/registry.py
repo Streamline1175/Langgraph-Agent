@@ -44,6 +44,17 @@ ModelRole = Literal["supervisor", "worker", "critic", "fast"]
 
 _MATH_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*([+\-*/xX])\s*(-?\d+(?:\.\d+)?)")
 
+# Hands-on code work routes to the Copilot CLI specialist when present.
+_CODE_TASK_KEYWORDS = [
+    "copilot",
+    "write code",
+    "implement",
+    "refactor",
+    "review the diff",
+    "pull request",
+    "fix the bug in",
+]
+
 _CATEGORY_KEYWORDS = {
     "jira": ["jira", "ticket", "sprint", "backlog", "epic", "story", "bug"],
     "crm": ["crm", "customer", "account", "deal", "pipeline", "churn", "renewal", "client"],
@@ -131,7 +142,9 @@ class MockFrontierModel(BaseChatModel):
                     content="Here is the consolidated result:\n\n"
                     + "\n\n".join(str(t.content) for t in reversed(tool_results))
                 )
-            if any(k in q for kws in _CATEGORY_KEYWORDS.values() for k in kws):
+            if any(k in q for k in _CODE_TASK_KEYWORDS):
+                target = "transfer_to_copilot"
+            elif any(k in q for kws in _CATEGORY_KEYWORDS.values() for k in kws):
                 target = "transfer_to_research"
             elif _MATH_RE.search(q):
                 target = "transfer_to_analyst"
@@ -159,6 +172,14 @@ class MockFrontierModel(BaseChatModel):
         # ...otherwise emit tool calls chosen by keyword.
         names = self._tool_names()
         calls: list[dict] = []
+        if "copilot_coding_agent" in names and any(k in q for k in _CODE_TASK_KEYWORDS):
+            calls.append(
+                {
+                    "name": "copilot_coding_agent",
+                    "args": {"task": query},
+                    "id": f"call_{len(calls) + 1}",
+                }
+            )
         m = _MATH_RE.search(q)
         if m and "calculator" in names:
             op = m.group(2).lower().replace("x", "*")

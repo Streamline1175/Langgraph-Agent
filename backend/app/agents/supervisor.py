@@ -19,7 +19,8 @@ specialists exchange only task/result messages, which is the A2A contract:
 Because each specialist runs as a subgraph inside a handoff tool, the same
 mechanism extends naturally to remote agents: replace the subgraph invocation
 with a call to another service (e.g. an A2A/ACP endpoint) and nothing else
-changes.
+changes. `transfer_to_copilot` is exactly that — the specialist behind it is
+the GitHub Copilot CLI agent running out-of-process, not a local subgraph.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from langgraph.prebuilt import ToolNode
 from ..models.registry import get_model
 from ..tools.basic import calculator, current_time
 from ..tools.business import business_context_search, list_business_categories
+from ..tools.copilot import run_copilot
 from .react_agent import build_react_graph
 from .state import AgentState
 
@@ -42,9 +44,12 @@ SUPERVISOR_PROMPT = (
     "- transfer_to_research: questions needing internal business context "
     "(Jira tickets, CRM accounts, repositories).\n"
     "- transfer_to_analyst: calculations, quantitative comparisons, dates.\n"
-    "Delegate as many times as needed (you may call both), then synthesize "
-    "one final, well-structured answer yourself. Do not answer business "
-    "questions from memory — always delegate first."
+    "- transfer_to_copilot: hands-on code work — reading, explaining, "
+    "writing or reviewing code in the checked-out repository. Phrase the "
+    "task as a complete standalone instruction.\n"
+    "Delegate as many times as needed (you may call several), then "
+    "synthesize one final, well-structured answer yourself. Do not answer "
+    "business questions from memory — always delegate first."
 )
 
 RESEARCH_PROMPT = (
@@ -89,7 +94,17 @@ def build_supervisor_graph() -> StateGraph:
         """Hand a quantitative task to the analyst agent (math, dates)."""
         return _run_specialist(analyst_agent, task, config)
 
-    handoff_tools = [transfer_to_research, transfer_to_analyst]
+    @tool
+    def transfer_to_copilot(task: str) -> str:
+        """Hand a code task to the GitHub Copilot CLI agent (A2A, out-of-process).
+
+        Copilot runs its own agentic session against the configured repository
+        — use for reading, explaining, writing or reviewing code. The task
+        must be fully self-contained; Copilot cannot see this conversation.
+        """
+        return run_copilot(task)
+
+    handoff_tools = [transfer_to_research, transfer_to_analyst, transfer_to_copilot]
     supervisor_model = get_model("supervisor").bind_tools(handoff_tools)
 
     def supervisor_node(state: AgentState) -> dict:

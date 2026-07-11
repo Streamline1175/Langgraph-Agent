@@ -29,6 +29,7 @@ from ..config import get_settings
 from ..models.registry import get_model
 from ..tools.basic import calculator, current_time
 from ..tools.business import business_context_search, list_business_categories
+from ..tools.copilot import copilot_coding_agent
 from .state import AgentState
 
 DEFAULT_TOOLS: list[BaseTool] = [
@@ -36,6 +37,7 @@ DEFAULT_TOOLS: list[BaseTool] = [
     current_time,
     business_context_search,
     list_business_categories,
+    copilot_coding_agent,
 ]
 
 REACT_SYSTEM_PROMPT = (
