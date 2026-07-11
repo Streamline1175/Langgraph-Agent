@@ -1,0 +1,12 @@
+# Copy to frontend/.npmrc to pull internal packages from JFrog Artifactory.
+#
+# Replace:
+#   @yourco        -> your npm scope
+#   yourco.jfrog.io/artifactory/api/npm/npm-virtual -> your registry path
+#
+# Auth comes from the ARTIFACTORY_TOKEN env var (an identity token or API
+# key from your Artifactory profile) so no secret lives in the repo.
+
+@yourco:registry=https://yourco.jfrog.io/artifactory/api/npm/npm-virtual/
+//yourco.jfrog.io/artifactory/api/npm/npm-virtual/:_authToken=${ARTIFACTORY_TOKEN}
+always-auth=true

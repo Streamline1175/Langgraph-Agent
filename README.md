@@ -8,6 +8,8 @@ A working local build of a **FastAPI + LangGraph** agent backend with a **React 
 
 The whole stack runs **with zero API keys**: a deterministic mock model emits real tool calls, so the graphs, streaming protocol and UI all function offline. Add a key and the same graphs run on live frontier models.
 
+**Guides:** [docs/SETUP.md](docs/SETUP.md) (clone → running) · [docs/INTEGRATION.md](docs/INTEGRATION.md) (model gateways, replacing an existing chatbot, BYOT tools) · [docs/UI_KIT.md](docs/UI_KIT.md) (internal design system from JFrog Artifactory)
+
 ---
 
 ## Quick start
@@ -28,7 +30,7 @@ Or both at once: `./scripts/dev.sh`
 
 **Single-process option:** `cd frontend && npm run build`, then start the backend — the built UI is served at http://localhost:8000/.
 
-**Run the tests:** `cd backend && python -m pytest tests/ -v` (8 end-to-end tests, no key required).
+**Run the tests:** `cd backend && python -m pytest tests/ -v` (11 end-to-end tests, no key required).
 
 **Enable live models:** copy `backend/.env.example` to `backend/.env` and set `OPENAI_API_KEY` (and `OPENAI_BASE_URL` for a gateway like AI HWY).
 
@@ -145,9 +147,11 @@ backend/
     models/registry.py # multi-frontier model strategy
     tools/             # basic tools + RAG tools
     rag/               # BM25 store + seeded jira/crm/repo docs
-  tests/test_smoke.py  # 8 end-to-end tests (mock model)
+  tests/               # 11 end-to-end tests (mock model, stub copilot)
 frontend/
   src/                 # React Native Web console (Vite)
+  src/ui-kit/          # @ui-kit swap point for an internal design system
+docs/                  # SETUP, INTEGRATION, UI_KIT guides
 scripts/dev.sh         # run both servers
 ```
 

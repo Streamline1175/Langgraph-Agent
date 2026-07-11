@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { colors } from '@theme';
 
 const NODE_LABELS = {
   agent: 'agent',
@@ -27,7 +27,7 @@ export function HumanBubble({ content }) {
   return (
     <View style={[styles.row, styles.rowRight]}>
       <View style={[styles.bubble, styles.human]}>
-        <Text style={styles.text}>{content}</Text>
+        <Text style={[styles.text, styles.humanText]}>{content}</Text>
       </View>
     </View>
   );
@@ -95,6 +95,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   human: { backgroundColor: colors.human, borderColor: colors.human },
+  humanText: { color: '#ffffff' },
   ai: {},
   critic: { backgroundColor: colors.criticBg, borderColor: colors.critic },
   bubbleHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },

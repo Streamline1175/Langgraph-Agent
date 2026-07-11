@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, Pressable, View } from 'react-native';
 import { createChatClient, fetchHealth, fetchPatterns, fetchThread } from './api';
-import Composer from './components/Composer';
-import PatternPicker from './components/PatternPicker';
 import {
   AiBubble,
+  Composer,
   ErrorBubble,
   HumanBubble,
+  PatternPicker,
   ToolCard,
-} from './components/MessageBubble';
-import { colors } from './theme';
+} from '@ui-kit';
+import { colors } from '@theme';
 
 const newThreadId = () => `thread-${Math.random().toString(36).slice(2, 10)}`;
 

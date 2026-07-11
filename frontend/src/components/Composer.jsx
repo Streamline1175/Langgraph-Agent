@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors } from '../theme';
+import { colors } from '@theme';
 
 export default function Composer({ onSend, busy }) {
   const [text, setText] = useState('');

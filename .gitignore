@@ -9,6 +9,11 @@ venv/
 # node / vite
 node_modules/
 frontend/dist/
+frontend/.npmrc
+
+# local UI overrides (copied from the .example templates)
+frontend/src/theme.internal.js
+frontend/src/ui-kit/internal.js
 
 # misc
 .DS_Store
