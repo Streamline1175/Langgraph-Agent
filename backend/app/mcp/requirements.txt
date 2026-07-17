@@ -1,0 +1,5 @@
+# Slim dependency set for the hosted Snowflake MCP server container.
+# The server does not need FastAPI/LangGraph — only FastMCP, the Snowflake
+# connector, and (for hosted token validation) FastMCP's auth extras.
+fastmcp>=2.6
+snowflake-connector-python>=3.12

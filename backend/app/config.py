@@ -40,6 +40,24 @@ class Settings(BaseSettings):
     max_agent_iterations: int = 8   # recursion guard for tool loops
     max_reflection_rounds: int = 2  # draft -> critique -> refine rounds
 
+    # --- custom Snowflake MCP server (optional, off by default) ----------
+    # The server holds NO credentials: identity is supplied at runtime — Okta
+    # browser SSO locally (stdio), or the caller's Okta OAuth token when hosted
+    # (streamable_http). See app/mcp/README.md.
+    snowflake_mcp_enabled: bool = False
+    snowflake_mcp_transport: str = "stdio"  # "stdio" (local) | "streamable_http" (hosted)
+    snowflake_mcp_url: str = ""             # hosted server URL, e.g. https://.../mcp
+    mcp_server_command: str = ""            # python used to spawn the stdio server (default: current)
+
+    # Snowflake connection config (NOT secrets — no password/token here).
+    snowflake_account: str = ""
+    snowflake_user: str = ""       # local browser-SSO identity (stdio only)
+    snowflake_warehouse: str = ""
+    snowflake_role: str = ""
+    snowflake_database: str = ""
+    snowflake_schema: str = ""
+    snowflake_read_only: bool = True  # block write statements on the server
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
@@ -47,6 +65,10 @@ class Settings(BaseSettings):
     @property
     def has_llm_credentials(self) -> bool:
         return bool(self.openai_api_key)
+
+    @property
+    def snowflake_mcp_hosted(self) -> bool:
+        return self.snowflake_mcp_enabled and self.snowflake_mcp_transport == "streamable_http"
 
 
 @lru_cache

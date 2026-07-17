@@ -1,0 +1,87 @@
+# OpenShift manifests for the hosted Snowflake MCP server.
+#
+# The server is STATELESS and holds no user credentials — it validates each
+# caller's Okta OAuth token and forwards it to Snowflake, so every request runs
+# as that user with their own RBAC. Only non-secret connection config lives in
+# the ConfigMap. The Secret holds *service-level* Okta values used to validate
+# tokens (issuer/audience/JWKS) — never any user password.
+#
+# Apply with:  oc apply -f snowflake-mcp.yaml
+# (Build/push the image from backend/app/mcp/Dockerfile first, then set the
+#  image reference below to your registry.)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: snowflake-mcp-config
+data:
+  MCP_TRANSPORT: "http"
+  MCP_PORT: "8080"
+  SNOWFLAKE_ACCOUNT: "acme-prod"        # <-- your Snowflake account
+  SNOWFLAKE_WAREHOUSE: "ANALYTICS_WH"
+  SNOWFLAKE_READ_ONLY: "true"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: snowflake-mcp-okta
+type: Opaque
+stringData:
+  # Used ONLY to validate inbound Okta tokens — not user credentials.
+  OKTA_ISSUER: "https://acme.okta.com/oauth2/default"
+  OKTA_AUDIENCE: "snowflake"
+  # OKTA_JWKS_URI defaults to <issuer>/v1/keys if omitted.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snowflake-mcp
+  labels: { app: snowflake-mcp }
+spec:
+  replicas: 2                            # stateless per user → scale freely
+  selector:
+    matchLabels: { app: snowflake-mcp }
+  template:
+    metadata:
+      labels: { app: snowflake-mcp }
+    spec:
+      containers:
+        - name: snowflake-mcp
+          image: image-registry.openshift-image-registry.svc:5000/YOUR_PROJECT/snowflake-mcp:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: snowflake-mcp-config }
+            - secretRef: { name: snowflake-mcp-okta }
+          readinessProbe:
+            httpGet: { path: /mcp, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snowflake-mcp
+spec:
+  selector: { app: snowflake-mcp }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: snowflake-mcp
+spec:
+  to: { kind: Service, name: snowflake-mcp }
+  port: { targetPort: 8080 }
+  tls:
+    termination: edge                    # HTTPS to the client; tokens never in cleartext
+    insecureEdgeTerminationPolicy: Redirect

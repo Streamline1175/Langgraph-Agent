@@ -40,6 +40,10 @@ async def lifespan(app: FastAPI):
         "model backend: %s",
         "openai-compatible gateway" if settings.has_llm_credentials else "mock (no API key)",
     )
+    # Optionally load the custom Snowflake MCP tools (no-op unless enabled).
+    from .mcp.client import startup_load_mcp_tools
+
+    await startup_load_mcp_tools()
     yield
 
 

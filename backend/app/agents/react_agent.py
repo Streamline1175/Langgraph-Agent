@@ -26,6 +26,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
 from ..config import get_settings
+from ..mcp.client import get_loaded_mcp_tools
 from ..models.registry import get_model
 from ..tools.basic import calculator, current_time
 from ..tools.business import business_context_search, list_business_categories
@@ -56,7 +57,11 @@ def build_react_graph(
     """Build (but don't compile) a ReAct loop over the given model and tools."""
     settings = get_settings()
     model = model or get_model("worker")
-    tools = list(tools if tools is not None else DEFAULT_TOOLS)
+    if tools is None:
+        # Append any Snowflake MCP tools loaded at startup (empty if disabled).
+        tools = [*DEFAULT_TOOLS, *get_loaded_mcp_tools()]
+    else:
+        tools = list(tools)
     bound = model.bind_tools(tools)
 
     def agent_node(state: AgentState) -> dict:
