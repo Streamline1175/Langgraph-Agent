@@ -38,7 +38,22 @@ def build_model() -> ChatOpenAI:
 async def load_mcp_tools() -> list:
     """Connect to the MCP server and return its tools (validates connect+auth)."""
     s = get_settings()
-    client = MultiServerMCPClient({s.mcp_server_name: s.mcp_connection()})
+    connection = s.mcp_connection()
+    # Interactive OAuth (browser/SSO) — attach the provider that drives the flow.
+    if s.mcp_transport in ("streamable_http", "sse") and s.mcp_auth_mode == "oauth":
+        if not s.mcp_client_id:
+            raise RuntimeError("MCP_CLIENT_ID is required for oauth mode")
+        from auth import build_oauth_provider
+
+        connection["auth"] = build_oauth_provider(
+            server_url=s.mcp_url,
+            client_id=s.mcp_client_id,
+            redirect_uri=s.redirect_uri,
+            callback_host=s.mcp_redirect_host,
+            callback_port=s.mcp_redirect_port,
+            scope=s.mcp_oauth_scope or None,
+        )
+    client = MultiServerMCPClient({s.mcp_server_name: connection})
     return await client.get_tools()
 
 

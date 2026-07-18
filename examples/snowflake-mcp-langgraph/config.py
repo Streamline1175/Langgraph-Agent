@@ -23,7 +23,20 @@ class Settings(BaseSettings):
     mcp_transport: str = "streamable_http"
     mcp_url: str = ""                 # e.g. https://snowflake-mcp.internal.acme/mcp
     mcp_server_name: str = "snowflake"
-    # Auth to the MCP server, if it requires it:
+
+    # How to authenticate to the MCP server:
+    #   "oauth"  -> interactive browser/SSO login (like VS Code); needs MCP_CLIENT_ID
+    #   "bearer" -> a static token you already have (MCP_AUTH_TOKEN)
+    #   "none"   -> no auth
+    mcp_auth_mode: str = "oauth"
+    # OAuth (browser/SSO) settings:
+    mcp_client_id: str = ""           # the client ID the Snowflake team gave you
+    mcp_oauth_scope: str = ""         # optional scope(s), space-separated
+    mcp_redirect_host: str = "localhost"
+    mcp_redirect_port: int = 8123
+    mcp_redirect_path: str = "/callback"
+    mcp_redirect_uri: str = ""        # override; else http://<host>:<port><path>
+    # Static-token / header auth (bearer mode):
     mcp_auth_token: str = ""          # sent as "Authorization: Bearer <token>"
     mcp_headers_json: str = ""        # extra headers as JSON, e.g. {"X-Env":"prod"}
     # stdio transport only:
@@ -41,14 +54,24 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8100
 
+    @property
+    def redirect_uri(self) -> str:
+        if self.mcp_redirect_uri:
+            return self.mcp_redirect_uri
+        return f"http://{self.mcp_redirect_host}:{self.mcp_redirect_port}{self.mcp_redirect_path}"
+
     def mcp_connection(self) -> dict:
-        """Build the MultiServerMCPClient connection dict for the MCP server."""
+        """Build the MultiServerMCPClient connection dict for the MCP server.
+
+        For OAuth the interactive provider is attached separately in agent.py
+        (it can't be serialized here); this only builds transport/url/headers.
+        """
         if self.mcp_transport in ("streamable_http", "sse"):
             if not self.mcp_url:
                 raise RuntimeError("MCP_URL is required for the streamable_http/sse transport")
             conn: dict = {"transport": self.mcp_transport, "url": self.mcp_url}
             headers: dict[str, str] = {}
-            if self.mcp_auth_token:
+            if self.mcp_auth_mode == "bearer" and self.mcp_auth_token:
                 headers["Authorization"] = f"Bearer {self.mcp_auth_token}"
             if self.mcp_headers_json.strip():
                 headers.update(json.loads(self.mcp_headers_json))
